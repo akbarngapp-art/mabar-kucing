@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DUEL KOIN — Mabar 1 vs 1</title>
+<meta name="description" content="Game mabar 1 vs 1 online: duel tangkap koin lawan teman pakai kode room.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#0a0a0c;color:#f2f0eb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:18px 14px 28px}
+  .wrap{width:100%;max-width:440px}
+  h1{font-size:26px;letter-spacing:.14em;margin:6px 0 2px;text-align:center;font-weight:800}
+  h1 .gold{color:#e8b64c}
+  .sub{text-align:center;color:#9a968e;font-size:13px;margin:0 0 16px}
+  .card{background:#121216;border:1px solid #232329;border-radius:16px;padding:16px;margin-bottom:12px}
+  label{font-size:12px;color:#9a968e;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:6px}
+  input[type=text]{width:100%;background:#0a0a0c;border:1px solid #2b2b33;border-radius:10px;color:#f2f0eb;
+    padding:12px;font-size:16px;outline:none}
+  input[type=text]:focus{border-color:#e8b64c}
+  #codeInput{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:700}
+  button{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;
+    background:#e8b64c;color:#171205;margin-top:10px;transition:transform .08s}
+  button:active{transform:scale(.98)}
+  button.ghost{background:#1b1b21;color:#f2f0eb;border:1px solid #2b2b33}
+  button:disabled{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .or{text-align:center;color:#6d6a63;font-size:12px;margin:14px 0 2px;letter-spacing:.2em}
+  #status{text-align:center;font-size:14px;color:#c9c5bb;min-height:20px;margin:4px 0 10px}
+  #status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6d6a63;margin-right:7px;vertical-align:1px}
+  #status.ok .dot{background:#3fce7c;box-shadow:0 0 8px #3fce7c}
+  #status.wait .dot{background:#e8b64c;box-shadow:0 0 8px #e8b64c;animation:pulse 1s infinite}
+  #status.err .dot{background:#e5484d;box-shadow:0 0 8px #e5484d}
+  @keyframes pulse{50%{opacity:.35}}
+  #roomBox{display:none;text-align:center}
+  #roomCode{font-size:40px;font-weight:800;letter-spacing:.35em;color:#e8b64c;margin:4px 0 2px;padding-left:.35em}
+  .hint{font-size:13px;color:#9a968e;line-height:1.5}
+  #gameBox{display:none}
+  #hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+  .score{font-weight:800;font-size:18px}
+  .score small{display:block;font-weight:500;font-size:11px;color:#9a968e;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #timer{font-size:22px;font-weight:800;color:#e8b64c;min-width:56px;text-align:center}
+  canvas{width:100%;aspect-ratio:1/1;background:#0d0d10;border:1px solid #232329;border-radius:16px;touch-action:none;display:block}
+  #overlay{display:none;text-align:center;padding:8px 0 2px}
+  #overlay h2{margin:8px 0 4px;font-size:24px}
+  .foot{text-align:center;color:#6d6a63;font-size:12px;margin-top:14px;line-height:1.6}
+  .topbar{display:flex;justify-content:flex-end}
+  #soundBtn{width:auto;padding:7px 12px;font-size:13px;margin:0;background:#1b1b21;color:#c9c5bb;border:1px solid #2b2b33;border-radius:99px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><button id="soundBtn" type="button">🔊 Suara</button></div>
+  <h1>DUEL <span class="gold">KOIN</span></h1>
+  <p class="sub">Mabar 1 vs 1 online · tangkap koin terbanyak dalam 60 detik</p>
+
+  <div id="status"><span class="dot"></span><span id="statusText">Pilih: bikin room atau masuk pakai kode temanmu.</span></div>
+
+  <div id="menu">
+    <div class="card">
+      <label for="nameInput">Nama kamu</label>
+      <input type="text" id="nameInput" maxlength="16" placeholder="Kucing Merah" autocomplete="off">
+      <button id="createBtn" type="button">🎮 Bikin Room</button>
+      <p class="or">— ATAU —</p>
+      <label for="codeInput" style="margin-top:10px">Kode room teman</label>
+      <input type="text" id="codeInput" maxlength="5" placeholder="XXXXX" autocomplete="off" autocapitalize="characters">
+      <button id="joinBtn" type="button" class="ghost">⚔️ Gabung &amp; Duel</button>
+      <button id="botBtn" type="button" class="ghost">🤖 Latihan Lawan Bot</button>
+    </div>
+    <p class="hint" style="text-align:center">Cara main: seret jarimu di arena, kucingmu mengikuti.
+    Ambil koin BTC/ETH/emas, hindari lilin merah — kena = pingsan sebentar. Skor terbanyak menang.</p>
+  </div>
+
+  <div id="roomBox" class="card">
+    <div class="hint">Kode room kamu — kirim ke temanmu:</div>
+    <div id="roomCode">-----</div>
+    <div class="row">
+      <button id="copyBtn" type="button" class="ghost">📋 Salin Kode</button>
+      <button id="shareBtn" type="button" class="ghost">💬 Kirim ke Teman</button>
+    </div>
+    <button id="waitBotBtn" type="button" class="ghost">🤖 Sambil nunggu, lawan bot dulu</button>
+    <button id="cancelBtn" type="button" class="ghost">Batal</button>
+  </div>
+
+  <div id="gameBox">
+    <div id="hud">
+      <div class="score"><small id="myName">Kamu</small><span id="myScore">0</span></div>
+      <div id="timer">60</div>
+      <div class="score" style="text-align:right"><small id="foeName">Lawan</small><span id="foeScore">0</span></div>
+    </div>
+    <canvas id="arena" width="640" height="640"></canvas>
+    <div id="overlay">
+      <h2 id="resultTitle">Selesai</h2>
+      <p class="hint" id="resultText"></p>
+      <button id="rematchBtn" type="button">🔁 Rematch</button>
+      <button id="exitBtn" type="button" class="ghost">Keluar</button>
+    </div>
+  </div>
+
+  <p class="foot">@mrteonggg_ · duel santai, tanpa taruhan.<br>Koneksi langsung antar-HP (peer-to-peer).</p>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PREFIX = "duelkoin-mrteonggg-";
+const ROUND_MS = 60000, ARENA = 640, CAT_R = 26, SPEED = 340;
+const COIN_TYPES = [
+  {sym:"₿", val:10, color:"#f7931a", w:0.55},
+  {sym:"Ξ", val:15, color:"#8ea2ff", w:0.30},
+  {sym:"Au", val:25, color:"#e8b64c", w:0.15}
+];
+
+let peer=null, conn=null, role=null; // 'host' | 'guest' | 'bot'
+let myName="Kucing Merah", foeName="Lawan";
+let soundOn=true, audioCtx=null;
+let game=null, rafId=null, lastT=0, sendTimer=0;
+let pointer={active:false,x:ARENA/2,y:ARENA/2}, keys={};
+
+function setStatus(kind, text){
+  $("status").className = kind||"";
+  $("statusText").textContent = text;
+}
+function beep(freq, dur, type){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"sine"; o.frequency.value=freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+(dur||0.12));
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+(dur||0.12));
+  }catch(e){}
+}
+$("soundBtn").onclick = () => { soundOn=!soundOn; $("soundBtn").textContent = soundOn?"🔊 Suara":"🔇 Mati"; };
+
+function makeCode(){
+  const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c="";
+  for(let i=0;i<5;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function readName(){ myName = ($("nameInput").value.trim()||"Kucing Merah").slice(0,16); }
+
+/* ---------- game state (host / bot authoritative) ---------- */
+function newGame(){
+  return {
+    phase:"count", startAt:performance.now()+3000, endAt:0,
+    me:{x:150,y:320,score:0,stunUntil:0,face:1},
+    foe:{x:490,y:320,score:0,stunUntil:0,face:-1},
+    coins:[], bombs:[], lastCoin:0, lastBomb:0, winner:null
+  };
+}
+function spawnCoin(g){
+  let r=Math.random(), t=COIN_TYPES[0];
+  for(const c of COIN_TYPES){ if(r<c.w){t=c;break;} r-=c.w; }
+  g.coins.push({x:50+Math.random()*(ARENA-100), y:50+Math.random()*(ARENA-100),
+    sym:t.sym, val:t.val, color:t.color, born:performance.now()});
+}
+function spawnBomb(g){
+  g.bombs.push({x:50+Math.random()*(ARENA-100), y:50+Math.random()*(ARENA-100), born:performance.now()});
+}
+function moveCat(cat, tx, ty, dt, now, mul){
+  if(now<cat.stunUntil) return;
+  const dx=tx-cat.x, dy=ty-cat.y, d=Math.hypot(dx,dy);
+  if(d>4){
+    const step=Math.min(d, SPEED*(mul||1)*dt);
+    cat.x+=dx/d*step; cat.y+=dy/d*step;
+    if(Math.abs(dx)>6) cat.face = dx>0?1:-1;
+  }
+  cat.x=Math.max(CAT_R,Math.min(ARENA-CAT_R,cat.x));
+  cat.y=Math.max(CAT_R,Math.min(ARENA-CAT_R,cat.y));
+}
+function simulate(g, dt, now, foeTarget){
+  if(g.phase==="count" && now>=g.startAt){ g.phase="play"; g.endAt=now+ROUND_MS; beep(880,.18,"triangle"); }
+  if(g.phase!=="play") return;
+  if(now>=g.endAt){
+    g.phase="end";
+    g.winner = g.me.score===g.foe.score ? "draw" : (g.me.score>g.foe.score?"me":"foe");
+    return;
+  }
+  moveCat(g.me, pointer.x, pointer.y, dt, now);
+  if(foeTarget) moveCat(g.foe, foeTarget.x, foeTarget.y, dt, now, (role==="bot"||practice)?0.68:1);
+  if(now-g.lastCoin>850 && g.coins.length<6){ spawnCoin(g); g.lastCoin=now; }
+  if(now-g.lastBomb>2400 && g.bombs.length<3){ spawnBomb(g); g.lastBomb=now; }
+  g.bombs = g.bombs.filter(b=>now-b.born<4200);
+  for(const cat of [g.me,g.foe]){
+    g.coins = g.coins.filter(c=>{
+      if(Math.hypot(c.x-cat.x,c.y-cat.y)<CAT_R+16){
+        cat.score+=c.val;
+        if(cat===g.me) beep(c.val>=25?1320:990,.1,"triangle");
+        return false;
+      } return true;
+    });
+    for(const b of g.bombs){
+      if(now-b.born>500 && Math.hypot(b.x-cat.x,b.y-cat.y)<CAT_R+14 && now>=cat.stunUntil){
+        cat.stunUntil=now+1500; cat.score=Math.max(0,cat.score-10);
+        if(cat===g.me) beep(160,.25,"sawtooth");
+      }
+    }
+  }
+}
+function botTarget(g, now){
+  let best=null, bd=1e9;
+  for(const c of g.coins){
+    const d=Math.hypot(c.x-g.foe.x,c.y-g.foe.y)-c.val*4;
+    if(d<bd){bd=d;best=c;}
+  }
+  let tx=best?best.x:ARENA/2, ty=best?best.y:ARENA/2;
+  for(const b of g.bombs){
+    const d=Math.hypot(b.x-g.foe.x,b.y-g.foe.y);
+    if(d<110){ tx+=(g.foe.x-b.x)/Math.max(d,1)*140; ty+=(g.foe.y-b.y)/Math.max(d,1)*140; }
+  }
+  return {x:tx,y:ty};
+}
+
+/* ---------- rendering ---------- */
+const ctx = $("arena").getContext("2d");
+function drawCat(x,y,face,color,hat,stunned,now,label){
+  ctx.save(); ctx.translate(x,y); ctx.scale(face,1);
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0,24,24,7,0,0,7); ctx.fill();
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.arc(0,0,24,0,7); ctx.fill();
+  ctx.beginPath(); // ears
+  ctx.moveTo(-20,-14); ctx.lineTo(-24,-32); ctx.lineTo(-6,-22); ctx.closePath();
+  ctx.moveTo(20,-14); ctx.lineTo(24,-32); ctx.lineTo(6,-22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#f6c9d4";
+  ctx.beginPath(); ctx.moveTo(-19,-18); ctx.lineTo(-21,-28); ctx.lineTo(-11,-21); ctx.closePath();
+  ctx.moveTo(19,-18); ctx.lineTo(21,-28); ctx.lineTo(11,-21); ctx.closePath(); ctx.fill();
+  // hat
+  ctx.fillStyle=hat; ctx.fillRect(-17,-30,34,9);
+  ctx.beginPath(); ctx.ellipse(4,-21,20,5,0,0,7); ctx.fill();
+  // eyes
+  ctx.strokeStyle="#191919"; ctx.lineWidth=3; ctx.lineCap="round";
+  if(stunned){
+    for(const ex of [-9,9]){
+      ctx.beginPath();
+      ctx.moveTo(ex-4,-6); ctx.lineTo(ex+4,2); ctx.moveTo(ex+4,-6); ctx.lineTo(ex-4,2); ctx.stroke();
+    }
+  }else{
+    ctx.fillStyle="#191919";
+    ctx.beginPath(); ctx.arc(-9,-2,3.4,0,7); ctx.arc(9,-2,3.4,0,7); ctx.fill();
+  }
+  ctx.strokeStyle="#191919"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,6,5,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle="rgba(242,240,235,.85)"; ctx.font="600 15px system-ui"; ctx.textAlign="center";
+  ctx.fillText(label, x, y-44);
+  if(stunned){
+    ctx.font="18px system-ui";
+    for(let i=0;i<3;i++){
+      const a=now/280+i*2.1;
+      ctx.fillText("✦", x+Math.cos(a)*26, y-30+Math.sin(a)*7);
+    }
+  }
+}
+function render(g, now){
+  ctx.clearRect(0,0,ARENA,ARENA);
+  ctx.strokeStyle="rgba(255,255,255,.045)"; ctx.lineWidth=1;
+  for(let i=80;i<ARENA;i+=80){
+    ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,ARENA); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(ARENA,i); ctx.stroke();
+  }
+  for(const b of g.bombs){
+    const age=now-b.born, blink=age>3200 && Math.floor(now/140)%2===0;
+    ctx.save(); ctx.translate(b.x,b.y);
+    ctx.fillStyle=blink?"#ff7a7e":"#e5484d";
+    ctx.fillRect(-9,-20,18,40);
+    ctx.strokeStyle="#ff9d9f"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(0,-30); ctx.lineTo(0,30); ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.font="bold 15px system-ui"; ctx.textAlign="center";
+    ctx.fillText("!",0,6);
+    ctx.restore();
+  }
+  for(const c of g.coins){
+    const bob=Math.sin(now/300+c.x)*3;
+    ctx.save(); ctx.translate(c.x,c.y+bob);
+    ctx.fillStyle=c.color; ctx.beginPath(); ctx.arc(0,0,17,0,7); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(0,0,13,0,7); ctx.stroke();
+    ctx.fillStyle="#171205"; ctx.font="bold 15px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(c.sym,0,1);
+    ctx.restore();
+  }
+  const iAmHostSide = role!=="guest";
+  const myCat  = iAmHostSide? g.me : g.foe;
+  const foeCat = iAmHostSide? g.foe : g.me;
+  drawCat(foeCat.x,foeCat.y,foeCat.face,"#3a3f4a","#e8b64c",now<foeCat.stunUntil,now,foeName);
+  drawCat(myCat.x,myCat.y,myCat.face,"#e8e2d6","#d92b2b",now<myCat.stunUntil,now,myName);
+  if(g.phase==="count"){
+    const n=Math.ceil((g.startAt-now)/1000);
+    ctx.fillStyle="rgba(0,0,0,.45)"; ctx.fillRect(0,0,ARENA,ARENA);
+    ctx.fillStyle="#f2f0eb"; ctx.font="800 110px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(n>0?String(n):"GO!", ARENA/2, ARENA/2);
+  }
+}
+function updateHud(g, now){
+  const iAmHostSide = role!=="guest";
+  $("myScore").textContent  = iAmHostSide? g.me.score : g.foe.score;
+  $("foeScore").textContent = iAmHostSide? g.foe.score : g.me.score;
+  $("myName").textContent=myName; $("foeName").textContent=foeName;
+  $("timer").textContent = g.phase==="play" ? Math.max(0,Math.ceil((g.endAt-now)/1000))
+    : g.phase==="count" ? "60" : "0";
+}
+function showResult(g){
+  const iAmHostSide = role!=="guest";
+  const myScore=iAmHostSide?g.me.score:g.foe.score, foeScore=iAmHostSide?g.foe.score:g.me.score;
+  let title, text;
+  if(g.winner==="draw"){ title="🤝 Seri!"; text="Skor sama kuat "+myScore+" — "+foeScore+". Rematch buat penentuan?"; }
+  else if((g.winner==="me")===iAmHostSide){ title="🏆 Kamu Menang!"; text=myScore+" — "+foeScore+". Kucingmu paling gesit."; beep(1180,.3,"triangle"); }
+  else { title="😿 Kamu Kalah"; text=myScore+" — "+foeScore+". "+foeName+" lebih cepat kali ini. Balas di rematch!"; }
+  $("resultTitle").textContent=title; $("resultText").textContent=text;
+  $("overlay").style.display="block";
+}
+
+/* ---------- main loop ---------- */
+let guestTarget=null, guestView=null, resultShown=false, practice=false;
+function loop(t){
+  rafId=requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(t-lastT)/1000||0.016); lastT=t;
+  const now=performance.now();
+  // keyboard movement adjusts pointer target
+  const ks=520*dt;
+  if(keys.ArrowLeft||keys.a) pointer.x-=ks;
+  if(keys.ArrowRight||keys.d) pointer.x+=ks;
+  if(keys.ArrowUp||keys.w) pointer.y-=ks;
+  if(keys.ArrowDown||keys.s) pointer.y+=ks;
+
+  if(role==="guest"){
+    if(conn && conn.open && now-sendTimer>50){
+      conn.send({t:"input", x:pointer.x, y:pointer.y}); sendTimer=now;
+    }
+    if(guestView){
+      // local prediction for own cat smoothness
+      const g=guestView;
+      if(g.phase==="play") moveCat(g.foe, pointer.x, pointer.y, dt, now);
+      render(g, now); updateHud(g, now);
+      if(g.phase==="end" && !resultShown){ resultShown=true; showResult(g); }
+    }
+    return;
+  }
+  if(!game) return;
+  const foeT = (role==="bot"||practice) ? botTarget(game, now) : guestTarget;
+  simulate(game, dt, now, foeT);
+  render(game, now); updateHud(game, now);
+  if(role==="host" && conn && conn.open && now-sendTimer>50){
+    sendTimer=now;
+    const cat=c=>({x:c.x,y:c.y,score:c.score,face:c.face,stunIn:Math.max(0,c.stunUntil-now)});
+    conn.send({t:"state", phase:game.phase,
+      startIn:game.startAt-now, endIn:game.endAt-now,
+      me:cat(game.me), foe:cat(game.foe), coins:game.coins,
+      bombs:game.bombs.map(b=>({x:b.x,y:b.y,age:now-b.born})), winner:game.winner});
+  }
+  if(game.phase==="end" && !resultShown){ resultShown=true; showResult(game); }
+}
+function startLoop(){ if(!rafId){ lastT=performance.now(); rafId=requestAnimationFrame(loop); } }
+function startMatch(){
+  game=newGame(); guestView=null; resultShown=false;
+  pointer={active:false,x:role==="guest"?490:150,y:320};
+  $("menu").style.display="none"; $("roomBox").style.display="none";
+  $("gameBox").style.display="block"; $("overlay").style.display="none";
+  startLoop();
+}
+
+/* ---------- networking ---------- */
+function cleanupPeer(){
+  try{ if(conn) conn.close(); }catch(e){}
+  try{ if(peer) peer.destroy(); }catch(e){}
+  conn=null; peer=null;
+}
+function peerError(err, context){
+  console.warn("peer error", err && err.type, err);
+  if(err && err.type==="peer-unavailable"){
+    setStatus("err","Room tidak ditemukan. Cek kodenya, atau temanmu belum bikin room. Coba lagi ya.");
+  }else if(err && err.type==="unavailable-id"){
+    setStatus("err","Kode room bentrok, coba bikin room lagi.");
+  }else if(err && (err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
+    setStatus("err","Koneksi ke server room gagal. Cek internetmu lalu coba lagi.");
+  }else{
+    setStatus("err","Ada gangguan koneksi ("+(err&&err.type||"tidak dikenal")+"). Coba lagi ya.");
+  }
+  $("createBtn").disabled=false; $("joinBtn").disabled=false;
+}
+function wireConn(c){
+  conn=c;
+  c.on("open", ()=>{
+    if(role==="guest"){
+      c.send({t:"hello", name:myName});
+      setStatus("wait","Terhubung! Menunggu duel dimulai…");
+    }
+  });
+  c.on("data", d=>{
+    if(!d || !d.t) return;
+    if(role==="host" && d.t==="hello"){
+      foeName=(d.name||"Lawan").slice(0,16); practice=false;
+      setStatus("ok","Lawan masuk: "+foeName+". Duel dimulai!");
+      beep(990,.15,"triangle");
+      startMatch();
+    }
+    else if(role==="host" && d.t==="input"){ guestTarget={x:d.x,y:d.y}; }
+    else if(role==="host" && d.t==="rematch"){
+      setStatus("ok","Rematch! Lawan: "+foeName);
+      startMatch();
+    }
+    else if(role==="guest" && d.t==="state"){
+      const now=performance.now();
+      if(!guestView || (d.phase==="count" && guestView.phase==="end")){
+        resultShown=false; $("overlay").style.display="none";
+        $("menu").style.display="none"; $("roomBox").style.display="none";
+        $("gameBox").style.display="block"; startLoop();
+        setStatus("ok","Duel melawan "+foeName+"!");
+      }
+      const keepFoe = guestView && guestView.phase==="play" ? guestView.foe : null;
+      const uncat=c=>({x:c.x,y:c.y,score:c.score,face:c.face,stunUntil:now+(c.stunIn||0)});
+      guestView={ phase:d.phase, startAt:now+d.startIn, endAt:now+d.endIn,
+        me:uncat(d.me), foe:uncat(d.foe), coins:d.coins,
+        bombs:(d.bombs||[]).map(b=>({x:b.x,y:b.y,born:now-(b.age||0)})), winner:d.winner };
+      if(keepFoe && d.phase==="play"){ // keep predicted position, take score/stun from host
+        guestView.foe.x=keepFoe.x; guestView.foe.y=keepFoe.y; guestView.foe.face=keepFoe.face;
+      }
+    }
+    else if(role==="guest" && d.t==="hello"){ foeName=(d.name||"Lawan").slice(0,16); }
+  });
+  c.on("close", ()=>{
+    if(game && game.phase==="play" || guestView && guestView.phase==="play"){
+      setStatus("err","Lawan terputus di tengah duel. Bikin/gabung room lagi untuk main ulang.");
+    }else{
+      setStatus("err","Koneksi terputus. Coba bikin/gabung room lagi.");
+    }
+  });
+  c.on("error", e=>peerError(e));
+}
+
+$("createBtn").onclick = ()=>{
+  readName(); cleanupPeer(); role="host";
+  $("createBtn").disabled=true; $("joinBtn").disabled=true;
+  setStatus("wait","Membikin room…");
+  const code=makeCode();
+  peer=new Peer(PREFIX+code, {debug:0});
+  peer.on("open", ()=>{
+    $("menu").style.display="none"; $("roomBox").style.display="block";
+    $("roomCode").textContent=code;
+    $("roomBox").dataset.code=code;
+    setStatus("wait","Room siap. Kirim kode "+code+" ke temanmu, duel mulai otomatis saat dia masuk.");
+    $("createBtn").disabled=false; $("joinBtn").disabled=false;
+  });
+  peer.on("connection", c=>{
+    if(conn && conn.open){ c.close(); return; } // room full: 1 vs 1 only
+    wireConn(c);
+    c.on("open", ()=>{ try{ c.send({t:"hello", name:myName}); }catch(e){} });
+  });
+  peer.on("error", e=>peerError(e));
+  let rc=0; peer.on("disconnected", ()=>{ if(rc++<5) setTimeout(()=>{try{peer.reconnect();}catch(e){}},2000); });
+};
+$("joinBtn").onclick = ()=>{
+  readName();
+  const code=$("codeInput").value.trim().toUpperCase();
+  if(code.length!==5){ setStatus("err","Kode room itu 5 karakter. Cek lagi ya."); return; }
+  cleanupPeer(); role="guest"; guestView=null; resultShown=false;
+  $("createBtn").disabled=true; $("joinBtn").disabled=true;
+  setStatus("wait","Masuk ke room "+code+"…");
+  peer=new Peer(PREFIX+"g"+makeCode()+makeCode(), {debug:0});
+  peer.on("open", ()=>{
+    const c=peer.connect(PREFIX+code, {reliable:true});
+    wireConn(c);
+    setTimeout(()=>{
+      if(role==="guest" && (!conn || !conn.open)){
+        setStatus("err","Belum terhubung. Pastikan temanmu sudah bikin room dan kodenya benar, lalu coba lagi.");
+        $("createBtn").disabled=false; $("joinBtn").disabled=false;
+      }
+    }, 9000);
+  });
+  peer.on("error", e=>{ peerError(e); });
+  let rc=0; peer.on("disconnected", ()=>{ if(rc++<5) setTimeout(()=>{try{peer.reconnect();}catch(e){}},2000); });
+};
+$("botBtn").onclick = ()=>{ readName(); foeName="Bot Kucing"; role="bot"; practice=false; setStatus("ok","Latihan lawan bot. Ajak temanmu mabar beneran pakai kode room!"); startMatch(); };
+$("waitBotBtn").onclick = ()=>{ foeName="Bot Kucing"; practice=true; setStatus("wait","Latihan lawan bot sambil nunggu — duel online mulai otomatis saat temanmu masuk."); startMatch(); };
+$("cancelBtn").onclick = ()=>{ cleanupPeer(); role=null; $("roomBox").style.display="none"; $("menu").style.display="block"; setStatus("","Dibatalkan. Bikin room baru kapan saja."); };
+$("copyBtn").onclick = async ()=>{
+  const code=$("roomBox").dataset.code||"";
+  try{ await navigator.clipboard.writeText(code); $("copyBtn").textContent="✅ Tersalin"; }
+  catch(e){ $("copyBtn").textContent="Kode: "+code; }
+  setTimeout(()=>$("copyBtn").textContent="📋 Salin Kode",1800);
+};
+$("shareBtn").onclick = async ()=>{
+  const code=$("roomBox").dataset.code||"";
+  const url=location.origin+location.pathname+"?room="+code;
+  const text="Mabar Duel Koin 1 vs 1 yuk! Masuk pakai kode "+code+" atau klik: "+url;
+  if(navigator.share){ try{ await navigator.share({title:"Duel Koin", text, url}); return; }catch(e){} }
+  try{ await navigator.clipboard.writeText(text); $("shareBtn").textContent="✅ Teks tersalin"; }
+  catch(e){ $("shareBtn").textContent="Gagal menyalin"; }
+  setTimeout(()=>$("shareBtn").textContent="💬 Kirim ke Teman",1800);
+};
+$("rematchBtn").onclick = ()=>{
+  $("overlay").style.display="none"; resultShown=false;
+  if(role==="guest"){ if(conn&&conn.open) conn.send({t:"rematch"}); setStatus("wait","Minta rematch…"); }
+  else startMatch();
+};
+$("exitBtn").onclick = ()=>{
+  cleanupPeer(); role=null; game=null; guestView=null; practice=false;
+  $("gameBox").style.display="none"; $("menu").style.display="block";
+  setStatus("","Pilih: bikin room atau masuk pakai kode temanmu.");
+};
+
+/* ---------- input ---------- */
+const arena=$("arena");
+function toArena(e){
+  const r=arena.getBoundingClientRect();
+  const cx=(e.touches?e.touches[0].clientX:e.clientX), cy=(e.touches?e.touches[0].clientY:e.clientY);
+  pointer.x=(cx-r.left)/r.width*ARENA;
+  pointer.y=(cy-r.top)/r.height*ARENA;
+}
+arena.addEventListener("pointerdown", e=>{ pointer.active=true; toArena(e); arena.setPointerCapture(e.pointerId); });
+arena.addEventListener("pointermove", e=>{ if(pointer.active) toArena(e); });
+arena.addEventListener("pointerup", ()=>pointer.active=false);
+arena.addEventListener("pointercancel", ()=>pointer.active=false);
+window.addEventListener("keydown", e=>{ keys[e.key]=true; if(e.key.startsWith("Arrow")) e.preventDefault(); });
+window.addEventListener("keyup", e=>{ keys[e.key]=false; });
+
+/* deep link ?room=CODE */
+const q=new URLSearchParams(location.search).get("room");
+if(q){ $("codeInput").value=q.toUpperCase().slice(0,5); setStatus("wait","Kode room "+q.toUpperCase()+" terisi. Isi namamu lalu ketuk Gabung & Duel."); }
+</script>
+</body>
+</html>
